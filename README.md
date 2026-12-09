@@ -31,3 +31,10 @@ Custom templates may use only `statusLabel`, `updatedAt`, and `documentRef`. Ref
 ## Development
 
 Install dependencies, then run `npm test`. Tests use an injected in-memory fetch mock and do not contact Discord.
+
+## Controlled Discord smoke test
+
+- One synthetic `document.status_changed` event was sent successfully to a private test channel.
+- The expected `[BridgeLayer TEST]` message was verified.
+- No retry was performed.
+- The temporary webhook was revoked afterward.
