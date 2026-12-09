@@ -66,8 +66,8 @@ test("generate emits the documented files, substitutes config, and never overwri
     assert.doesNotMatch(readme, /sendDocumentStatusChanged\(event\)/u);
     assert.match(readme, /npm run cli -- init --event document\.status_changed --out \.\/document-status-discord/u);
     assert.match(readme, /npm run cli -- preview --config \.\/document-status-discord\/bridgelayer\.config\.json/u);
-    assert.match(readme, /npm run cli -- generate --config \.\/document-status-discord\/bridgelayer\.config\.json --out \.\/generated\/document-status-discord/u);
-    assert.match(readme, /cd generated\/document-status-discord[\s\S]*npm install[\s\S]*npm test/u);
+    assert.match(readme, /npm run cli -- generate --config \.\/document-status-discord\/bridgelayer\.config\.json --out \.\/generated\/document-status-discord-v1/u);
+    assert.match(readme, /cd generated\/document-status-discord-v1[\s\S]*npm install[\s\S]*npm test/u);
     assert.match(readme, /mocked fetch and synthetic values only/u);
     assert.match(readme, /Calling it uses the configured secret to send to Discord/u);
     assert.match(readme, /test suite does not verify delivery to a real Discord channel/u);

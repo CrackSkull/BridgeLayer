@@ -56,16 +56,14 @@ test("rejects invalid application mappings before invoking fetch", async () => {
     assert.throws(
       () => mapApplicationDocumentEvent({ document: { ...applicationEvent.document, status: "unknown" } }),
     );
-    await assert.rejects(
-      handleApplicationDocumentStatusChanged({
+    assert.throws(() => handleApplicationDocumentStatusChanged({
         document: { ...applicationEvent.document, changedAt: "not-a-timestamp" },
       }, {
         fetchImpl: async () => {
           fetchCalls += 1;
           return new Response(null, { status: 204 });
         },
-      }),
-    );
+      }));
     assert.equal(fetchCalls, 0);
   } finally {
     if (previousWebhookUrl === undefined) delete process.env[webhookUrlEnvironmentVariable];
@@ -84,7 +82,7 @@ test("rejects omitted required application fields before invoking fetch", async 
   try {
     for (const invalidEvent of missingRequiredFields) {
       assert.throws(() => mapApplicationDocumentEvent(invalidEvent));
-      await assert.rejects(handleApplicationDocumentStatusChanged(invalidEvent, {
+      assert.throws(() => handleApplicationDocumentStatusChanged(invalidEvent, {
         fetchImpl: async () => {
           fetchCalls += 1;
           return new Response(null, { status: 204 });

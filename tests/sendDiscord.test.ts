@@ -61,6 +61,32 @@ test("classifies network failure as indeterminate without automatic retry or sec
   assert.equal(JSON.stringify(result).includes("TEST_ONLY_NOT_A_CREDENTIAL"), false);
 });
 
+test("aborts at the default eight-second timeout and returns indeterminate without retry", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  let calls = 0;
+  let signal: AbortSignal | undefined;
+  const resultPromise = sendDocumentStatusChanged(event, {
+    webhookUrl,
+    fetchImpl: async (_input, init) => {
+      calls += 1;
+      signal = init?.signal ?? undefined;
+      assert.ok(signal);
+      return await new Promise<Response>((_resolve, reject) => {
+        signal!.addEventListener("abort", () => reject(new Error("mock fetch aborted")), { once: true });
+      });
+    },
+  });
+
+  context.mock.timers.tick(7_999);
+  assert.equal(signal?.aborted, false);
+  context.mock.timers.tick(1);
+  assert.equal(signal?.aborted, true);
+
+  const result = await resultPromise;
+  assert.deepEqual(result.status, "indeterminate");
+  assert.equal(calls, 1);
+});
+
 test("rejects invalid event input before calling fetch", async () => {
   let calls = 0;
   await assert.rejects(

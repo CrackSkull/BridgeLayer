@@ -21,19 +21,19 @@ Run these commands from the BridgeLayer checkout, with its npm dependencies inst
 npm run build
 npm run cli -- init --event document.status_changed --out ./document-status-discord
 npm run cli -- preview --config ./document-status-discord/bridgelayer.config.json --input ./document-status-discord/fixtures/document-status-changed.json
-npm run cli -- generate --config ./document-status-discord/bridgelayer.config.json --out ./generated/document-status-discord
+npm run cli -- generate --config ./document-status-discord/bridgelayer.config.json --out ./generated/document-status-discord-v1
 ```
 
-The generated package will be at `./generated/document-status-discord` relative to the BridgeLayer checkout.
+The generated package will be at `./generated/document-status-discord-v1` relative to the BridgeLayer checkout.
 
 ### Adapt and test in your backend
 
 Open `examples/handleApplicationEvent.ts` in the generated package. Its synthetic application event uses `document.status`, `document.changedAt`, and optional `document.reference`. Adapt both the source schema and mapping to your application's event shape; preserve validation against the `document.status_changed` contract. `changedAt` must be an ISO 8601 timestamp with an explicit timezone.
 
-From the generated package directory, install its dependencies and run the offline tests:
+From the BridgeLayer checkout root, enter the generated package directory, install its dependencies, and run the offline tests:
 
 ```sh
-cd generated/document-status-discord
+cd generated/document-status-discord-v1
 npm install
 npm test
 ```

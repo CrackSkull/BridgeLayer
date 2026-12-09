@@ -6,10 +6,14 @@ The generated integration calls Discord directly. It does not call BridgeLayer a
 
 ## Commands
 
-```text
-bridgelayer init --event document.status_changed --out ./document-status-discord
-bridgelayer preview --config ./document-status-discord/bridgelayer.config.json --input ./document-status-discord/fixtures/document-status-changed.json
-bridgelayer generate --config ./document-status-discord/bridgelayer.config.json --out ./generated/document-status-discord-v1
+From the repository root, install dependencies and build the CLI before running it through the repository's npm script. Use new or empty output directories; initialization and generation do not overwrite non-empty directories.
+
+```sh
+npm install
+npm run build
+npm run cli -- init --event document.status_changed --out ./document-status-discord
+npm run cli -- preview --config ./document-status-discord/bridgelayer.config.json --input ./document-status-discord/fixtures/document-status-changed.json
+npm run cli -- generate --config ./document-status-discord/bridgelayer.config.json --out ./generated/document-status-discord-v1
 ```
 
 `preview` renders synthetic or developer-provided input locally and makes no network requests. The CLI has no live-send command. The generated integration exposes a function for the developer's application to call; running that function can post to Discord and requires the developer to provide a real webhook URL in their own environment.

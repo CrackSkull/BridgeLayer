@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sendDocumentStatusChanged } from "../src/discordWebhook.js";
+import { documentStatusChangedSchema } from "../src/event.js";
 import { renderDocumentStatusChanged } from "../src/template.js";
 
 const event = {
@@ -12,7 +13,7 @@ const webhookUrl = "https://discord.com/api/webhooks/123456789012345678/TEST_ONL
 
 test("renders the synthetic event without a network request", () => {
   assert.equal(
-    renderDocumentStatusChanged(event),
+    renderDocumentStatusChanged(documentStatusChangedSchema.parse(event)),
     "Document status changed to Awaiting signature (updated 2026-12-01T10:30:00.000Z).",
   );
 });
