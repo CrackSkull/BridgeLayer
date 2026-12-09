@@ -1,0 +1,9 @@
+{
+  "event": "document.status_changed",
+  "schemaVersion": 1,
+  "data": {
+    "status": "awaiting_signature",
+    "updatedAt": "2026-12-01T10:30:00Z",
+    "documentRef": "DOC-1042"
+  }
+}
