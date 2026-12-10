@@ -6,10 +6,34 @@ Generated for `__EVENT_NAME_JSON__` schema version __SCHEMA_VERSION__. This code
 
 1. Use Node.js 22 or later.
 2. Install dependencies with `npm install`.
-3. Set `__WEBHOOK_URL_ENV_TEXT__` in your deployment environment or secret manager. Never commit the real URL.
+3. Create a Discord webhook and provide its URL to your backend at runtime; see the sections below.
 4. Adapt your application's event to the BridgeLayer event contract. See [`examples/applicationMapping.ts`](examples/applicationMapping.ts) for the mapping and [`examples/handleApplicationEvent.ts`](examples/handleApplicationEvent.ts) for the explicit delivery wrapper.
 
-The generated environment variable name is `__WEBHOOK_URL_ENV_TEXT__`.
+The generated environment variable name is `__WEBHOOK_URL_ENV_TEXT__` (the default is `DISCORD_WEBHOOK_URL`).
+
+## Creating a Discord webhook
+
+In Discord, choose the server that should receive notifications, then choose the text channel. Open **Server Settings → Integrations → Webhooks**, create a webhook, select the destination channel, and copy its URL. You need permission to manage webhooks in that server. Discord's [webhook guide](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) has the current interface steps.
+
+Anyone who gets the webhook URL can post to its channel. Treat the URL like a password.
+
+## Local environment configuration
+
+The generated package reads the configured variable from `process.env` when the delivery handler runs. It does not automatically load `.env` files; adding the URL to `.env` alone will not make it available. Your application or runtime must provide the variable. With the default configuration, use this Bash example to enter it without echoing it or putting it in the command history:
+
+```sh
+read -r -s -p 'Discord webhook URL: ' DISCORD_WEBHOOK_URL
+printf '\n'
+export DISCORD_WEBHOOK_URL
+```
+
+Start your backend from the same terminal so it inherits the variable. For a package generated with a custom `webhookUrlEnv`, use the variable name shown in `bridgelayer.config.json` instead. Do not paste a real URL into source code, a command, or this README.
+
+## Security
+
+- Never commit a webhook URL.
+- Keep credentials out of source code, logs, screenshots, and test fixtures.
+- If a webhook URL is exposed, revoke/delete that webhook in Discord, create a replacement, and update your runtime secret.
 
 ## Developer handoff
 
@@ -38,9 +62,57 @@ npm install
 npm test
 ```
 
-The mapping tests use synthetic values only and need no webhook environment variable or fetch mock. The separate delivery tests inject mocked fetch; the full test suite uses no real credentials and does not contact Discord. Configure `__WEBHOOK_URL_ENV_TEXT__` through your deployment environment or secret manager, and never commit the webhook URL.
+## Safe testing
 
-Only calling `handleApplicationDocumentStatusChanged(applicationEvent)` from your backend invokes the sender and can send a Discord message. It maps and validates the input, then uses the configured secret to deliver. Importing either example module or calling the mapping function does not send. The example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
+The mapping tests use synthetic values only and need no webhook environment variable or fetch mock. Mocked delivery tests use a synthetic URL and mocked fetch; no working webhook is required, and the full test suite does not contact Discord. Configure `__WEBHOOK_URL_ENV_TEXT__` through your deployment environment or secret manager, and never commit the webhook URL.
+
+The adapter's `handleApplicationDocumentStatusChanged(applicationEvent)` explicitly invokes the sender and can send a Discord message when called with real runtime credentials. It maps and validates the input, then uses the configured secret to deliver. The package also exports `sendDocumentStatusChangedFromEnvironment(event, options)`; explicitly calling it with real credentials can send too. Importing either example module or calling the mapping function does not send. The example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
+
+### Test your application mapping independently
+
+Add a test such as `tests/applicationMapping.custom.test.ts`. This calls only `mapApplicationDocumentEvent(input)`: it does not need a webhook environment variable, sender, or fetch mock. The mapper validates the application input, validates the mapped `DocumentStatusChangedEvent`, and returns its normalized timestamp.
+
+```ts
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { DocumentStatusChangedEvent } from "../src/event.js";
+import { mapApplicationDocumentEvent } from "../examples/applicationMapping.js";
+
+test("maps my application event to the normalized BridgeLayer event", () => {
+  const applicationEvent: unknown = {
+    document: {
+      status: "awaiting_signature",
+      changedAt: "2026-12-01T10:30:00-05:00",
+      reference: "SYNTHETIC-DOC-42",
+    },
+  };
+
+  const event: DocumentStatusChangedEvent = mapApplicationDocumentEvent(applicationEvent);
+  assert.deepEqual(event, {
+    event: "document.status_changed",
+    schemaVersion: 1,
+    data: {
+      status: "awaiting_signature",
+      updatedAt: "2026-12-01T15:30:00.000Z",
+      documentRef: "SYNTHETIC-DOC-42",
+    },
+  });
+
+  assert.throws(() => mapApplicationDocumentEvent({
+    document: { status: "unknown", changedAt: "2026-12-01T10:30:00Z" },
+  }));
+  assert.throws(() => mapApplicationDocumentEvent({
+    document: { status: "completed", changedAt: "not-a-timestamp" },
+  }));
+  assert.throws(() => mapApplicationDocumentEvent({
+    document: { status: "completed" },
+  }));
+});
+```
+
+The generated mapping tests cover valid mapping, UTC normalization, invalid status, malformed timestamps, and missing required fields. For delivery-handler tests, follow `tests/applicationExample.test.ts`: it sets the configured environment variable to a synthetic test URL and injects `fetchImpl`, so the request is intercepted and no Discord message is sent. Do not put a real webhook URL in a test.
+
+If you want a separate test of the delivery wrapper, pass a mocked `fetchImpl` in the handler's options and return a synthetic `Response`; the test still needs only a syntactically valid test URL in the configured environment variable. Never use a real webhook URL in this test.
 
 ## Duplicate delivery
 
@@ -61,3 +133,12 @@ __DEFAULT_TEMPLATE_TEXT__
 ```
 
 The webhook URL is a secret. Errors returned by this module do not include it or Discord response bodies. A timeout or network loss can leave message delivery uncertain; the module reports that as indeterminate and does not retry automatically.
+
+## Troubleshooting
+
+- **`invalid_webhook`** — Discord returned an unauthorized or not-found response. Check that the runtime supplied the current webhook URL for the configured variable; it may have been deleted or replaced.
+- **`discord_rejected`** — Discord returned another unsuccessful response. Check the webhook and destination configuration, then investigate Discord availability. The generated result does not expose Discord's response body.
+- **`redirect_rejected`** — The request received a redirect, which the sender refuses to follow. Check that the webhook URL is the direct Discord URL and has not been rewritten by a proxy.
+- **`indeterminate`** (`timeout_or_network_error`) — A timeout or network failure prevented confirmation. Discord may still have posted the message. Check the destination before retrying; blind retries can create duplicates, and the sender does not retry automatically.
+
+Webhook URL format errors and a missing environment variable are rejected before a send; check the variable name and the Discord webhook URL format if the handler throws instead of returning one of these outcomes.

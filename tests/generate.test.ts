@@ -75,9 +75,10 @@ test("generate emits the documented files, substitutes config, and never overwri
     assert.match(readme, /npm run cli -- preview --config \.\/document-status-discord\/bridgelayer\.config\.json/u);
     assert.match(readme, /npm run cli -- generate --config \.\/document-status-discord\/bridgelayer\.config\.json --out \.\/generated\/document-status-discord-v1/u);
     assert.match(readme, /cd generated\/document-status-discord-v1[\s\S]*npm install[\s\S]*npm test/u);
-    assert.match(readme, /separate delivery tests inject mocked fetch/u);
+    assert.match(readme, /delivery-handler tests[\s\S]*injects `fetchImpl`/u);
     assert.match(readme, /mapping tests use synthetic values only and need no webhook environment variable or fetch mock/u);
-    assert.match(readme, /Only calling `handleApplicationDocumentStatusChanged\(applicationEvent\)`[\s\S]*can send a Discord message/u);
+    assert.match(readme, /`handleApplicationDocumentStatusChanged\(applicationEvent\)`[\s\S]*can send a Discord message/u);
+    assert.match(readme, /`sendDocumentStatusChangedFromEnvironment\(event, options\)`[\s\S]*can send too/u);
     assert.match(readme, /or calling the mapping function does not send/u);
     assert.match(readme, /then uses the configured secret to deliver/u);
     assert.match(readme, /test suite does not verify delivery to a real Discord channel/u);
@@ -118,7 +119,7 @@ test("generated example test and README use a configured webhook environment var
   try {
     await generateProject(customConfig, output);
     const readme = await readFile(join(output, "README.md"), "utf8");
-    assert.match(readme, /Set `BRIDGELAYER_TEST_WEBHOOK`/u);
+    assert.match(readme, /generated environment variable name is `BRIDGELAYER_TEST_WEBHOOK`/u);
     const generatedTest = await readFile(join(output, "tests", "applicationExample.test.ts"), "utf8");
     assert.match(generatedTest, /webhookUrlEnvironmentVariable = "BRIDGELAYER_TEST_WEBHOOK"/u);
     assert.doesNotMatch(generatedTest, /process\.env\.DISCORD_WEBHOOK_URL/u);
