@@ -45,6 +45,13 @@ test("generate emits the documented files, substitutes config, and never overwri
     assert.ok(files.includes("src"));
     assert.ok(files.includes("examples"));
     assert.ok(files.includes("tests"));
+    const mappingExample = await readFile(join(output, "examples", "applicationMapping.ts"), "utf8");
+    assert.match(mappingExample, /export function mapApplicationDocumentEvent/u);
+    assert.doesNotMatch(mappingExample, /sendDocumentStatusChanged|process\.env|\bfetch\s*\(/u);
+    const adapterExample = await readFile(join(output, "examples", "handleApplicationEvent.ts"), "utf8");
+    assert.match(adapterExample, /import \{ mapApplicationDocumentEvent \} from "\.\/applicationMapping\.js"/u);
+    assert.match(adapterExample, /export \{ mapApplicationDocumentEvent \} from "\.\/applicationMapping\.js"/u);
+    assert.match(adapterExample, /sendDocumentStatusChangedFromEnvironment/u);
     const generatedSource = await readFile(join(output, "src", "config.ts"), "utf8");
     assert.match(generatedSource, /DISCORD_WEBHOOK_URL/u);
     assert.equal(generatedSource.includes("__WEBHOOK_URL_ENV_JSON__"), false);
@@ -62,14 +69,17 @@ test("generate emits the documented files, substitutes config, and never overwri
     assert.match(generatedTest, /event: "document\.status_changed"/u);
     assert.equal(generatedTest.includes("__EVENT_NAME_JSON__"), false);
     const readme = await readFile(join(output, "README.md"), "utf8");
-    assert.match(readme, /handleApplicationDocumentStatusChanged\(event\)/u);
+    assert.match(readme, /handleApplicationDocumentStatusChanged\(applicationEvent\)/u);
     assert.doesNotMatch(readme, /sendDocumentStatusChanged\(event\)/u);
     assert.match(readme, /npm run cli -- init --event document\.status_changed --out \.\/document-status-discord/u);
     assert.match(readme, /npm run cli -- preview --config \.\/document-status-discord\/bridgelayer\.config\.json/u);
     assert.match(readme, /npm run cli -- generate --config \.\/document-status-discord\/bridgelayer\.config\.json --out \.\/generated\/document-status-discord-v1/u);
     assert.match(readme, /cd generated\/document-status-discord-v1[\s\S]*npm install[\s\S]*npm test/u);
-    assert.match(readme, /mocked fetch and synthetic values only/u);
-    assert.match(readme, /Calling it uses the configured secret to send to Discord/u);
+    assert.match(readme, /separate delivery tests inject mocked fetch/u);
+    assert.match(readme, /mapping tests use synthetic values only and need no webhook environment variable or fetch mock/u);
+    assert.match(readme, /Only calling `handleApplicationDocumentStatusChanged\(applicationEvent\)`[\s\S]*can send a Discord message/u);
+    assert.match(readme, /or calling the mapping function does not send/u);
+    assert.match(readme, /then uses the configured secret to deliver/u);
     assert.match(readme, /test suite does not verify delivery to a real Discord channel/u);
     const example = await readFile(join(output, "examples", "handleApplicationEvent.ts"), "utf8");
     assert.match(example, /Adapt the source fields/u);
@@ -78,6 +88,8 @@ test("generate emits the documented files, substitutes config, and never overwri
     const generatedExampleTest = await readFile(join(output, "tests", "applicationExample.test.ts"), "utf8");
     assert.match(generatedExampleTest, /webhookUrlEnvironmentVariable = "DISCORD_WEBHOOK_URL"/u);
     assert.doesNotMatch(generatedExampleTest, /process\.env\.DISCORD_WEBHOOK_URL/u);
+    const generatedMappingTest = await readFile(join(output, "tests", "applicationMapping.test.ts"), "utf8");
+    assert.doesNotMatch(generatedMappingTest, /process\.env|fetchImpl|\bfetch\s*\(/u);
     const allGeneratedConfig = await readFile(join(output, "bridgelayer.config.json"), "utf8");
     assert.equal(allGeneratedConfig.includes("abcdefghijklmnopqrstuv"), false);
     execFileSync(
@@ -87,7 +99,7 @@ test("generate emits the documented files, substitutes config, and never overwri
     );
     execFileSync(
       process.execPath,
-      ["--test", join(output, "dist", "tests", "applicationExample.test.js")],
+      ["--test", join(output, "dist", "tests", "applicationMapping.test.js"), join(output, "dist", "tests", "applicationExample.test.js")],
       { cwd: output, stdio: "pipe" },
     );
     await assert.rejects(generateProject(DEFAULT_CONFIG, output), /not empty/u);
@@ -117,7 +129,7 @@ test("generated example test and README use a configured webhook environment var
     );
     execFileSync(
       process.execPath,
-      ["--test", join(output, "dist", "tests", "applicationExample.test.js")],
+      ["--test", join(output, "dist", "tests", "applicationMapping.test.js"), join(output, "dist", "tests", "applicationExample.test.js")],
       { cwd: output, stdio: "pipe" },
     );
   } finally {

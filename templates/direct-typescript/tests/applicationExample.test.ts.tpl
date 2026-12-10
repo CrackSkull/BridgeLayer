@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleApplicationDocumentStatusChanged, mapApplicationDocumentEvent } from "../examples/handleApplicationEvent.js";
+import {
+  handleApplicationDocumentStatusChanged,
+  mapApplicationDocumentEvent,
+} from "../examples/handleApplicationEvent.js";
 
 const webhookUrlEnvironmentVariable = "__WEBHOOK_URL_ENV_TEXT__";
 const testWebhookUrl = "https://discord.com/api/webhooks/0/TEST_ONLY_NOT_A_CREDENTIAL";
@@ -12,23 +15,15 @@ const applicationEvent = {
   },
 };
 
-test("maps a synthetic application event and sends through the mocked fetch", async () => {
-  const previousWebhookUrl = process.env[webhookUrlEnvironmentVariable];
+test("keeps the mapper export available from the original adapter module", () => {
+  assert.equal(mapApplicationDocumentEvent(applicationEvent).data.status, "awaiting_signature");
+});
+
+test("explicitly invoking the delivery handler performs exactly one mocked fetch", async () => {
   process.env[webhookUrlEnvironmentVariable] = testWebhookUrl;
   let fetchCalls = 0;
   let requestBody: unknown;
   try {
-    const event = mapApplicationDocumentEvent(applicationEvent);
-    assert.deepEqual(event, {
-      event: "__EVENT_NAME_JSON__",
-      schemaVersion: __SCHEMA_VERSION__,
-      data: {
-        status: "awaiting_signature",
-        updatedAt: "2026-12-01T15:30:00.000Z",
-        documentRef: "SYNTHETIC-DOC-42",
-      },
-    });
-
     const outcome = await handleApplicationDocumentStatusChanged(applicationEvent, {
       fetchImpl: async (_input, init) => {
         fetchCalls += 1;
@@ -43,55 +38,19 @@ test("maps a synthetic application event and sends through the mocked fetch", as
       allowed_mentions: { parse: [] },
     });
   } finally {
-    if (previousWebhookUrl === undefined) delete process.env[webhookUrlEnvironmentVariable];
-    else process.env[webhookUrlEnvironmentVariable] = previousWebhookUrl;
+    delete process.env[webhookUrlEnvironmentVariable];
   }
 });
 
-test("rejects invalid application mappings before invoking fetch", async () => {
-  const previousWebhookUrl = process.env[webhookUrlEnvironmentVariable];
-  process.env[webhookUrlEnvironmentVariable] = testWebhookUrl;
+test("invalid mapping never reaches delivery", () => {
   let fetchCalls = 0;
-  try {
-    assert.throws(
-      () => mapApplicationDocumentEvent({ document: { ...applicationEvent.document, status: "unknown" } }),
-    );
-    assert.throws(() => handleApplicationDocumentStatusChanged({
-        document: { ...applicationEvent.document, changedAt: "not-a-timestamp" },
-      }, {
-        fetchImpl: async () => {
-          fetchCalls += 1;
-          return new Response(null, { status: 204 });
-        },
-      }));
-    assert.equal(fetchCalls, 0);
-  } finally {
-    if (previousWebhookUrl === undefined) delete process.env[webhookUrlEnvironmentVariable];
-    else process.env[webhookUrlEnvironmentVariable] = previousWebhookUrl;
-  }
-});
-
-test("rejects omitted required application fields before invoking fetch", async () => {
-  const previousWebhookUrl = process.env[webhookUrlEnvironmentVariable];
-  process.env[webhookUrlEnvironmentVariable] = testWebhookUrl;
-  let fetchCalls = 0;
-  const missingRequiredFields = [
-    { document: { changedAt: applicationEvent.document.changedAt, reference: applicationEvent.document.reference } },
-    { document: { status: applicationEvent.document.status, reference: applicationEvent.document.reference } },
-  ];
-  try {
-    for (const invalidEvent of missingRequiredFields) {
-      assert.throws(() => mapApplicationDocumentEvent(invalidEvent));
-      assert.throws(() => handleApplicationDocumentStatusChanged(invalidEvent, {
-        fetchImpl: async () => {
-          fetchCalls += 1;
-          return new Response(null, { status: 204 });
-        },
-      }));
-    }
-    assert.equal(fetchCalls, 0);
-  } finally {
-    if (previousWebhookUrl === undefined) delete process.env[webhookUrlEnvironmentVariable];
-    else process.env[webhookUrlEnvironmentVariable] = previousWebhookUrl;
-  }
+  assert.throws(() => handleApplicationDocumentStatusChanged({
+    document: { ...applicationEvent.document, status: "unknown" },
+  }, {
+    fetchImpl: async () => {
+      fetchCalls += 1;
+      return new Response(null, { status: 204 });
+    },
+  }));
+  assert.equal(fetchCalls, 0);
 });

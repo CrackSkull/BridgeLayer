@@ -7,7 +7,7 @@ Generated for `__EVENT_NAME_JSON__` schema version __SCHEMA_VERSION__. This code
 1. Use Node.js 22 or later.
 2. Install dependencies with `npm install`.
 3. Set `__WEBHOOK_URL_ENV_TEXT__` in your deployment environment or secret manager. Never commit the real URL.
-4. Adapt your application's event to the BridgeLayer event contract, then call `handleApplicationDocumentStatusChanged(event)` from your backend when the document status changes. See [`examples/handleApplicationEvent.ts`](examples/handleApplicationEvent.ts) for a synthetic example to adapt.
+4. Adapt your application's event to the BridgeLayer event contract. See [`examples/applicationMapping.ts`](examples/applicationMapping.ts) for the mapping and [`examples/handleApplicationEvent.ts`](examples/handleApplicationEvent.ts) for the explicit delivery wrapper.
 
 The generated environment variable name is `__WEBHOOK_URL_ENV_TEXT__`.
 
@@ -28,7 +28,7 @@ The generated package will be at `./generated/document-status-discord-v1` relati
 
 ### Adapt and test in your backend
 
-Open `examples/handleApplicationEvent.ts` in the generated package. Its synthetic application event uses `document.status`, `document.changedAt`, and optional `document.reference`. Adapt both the source schema and mapping to your application's event shape; preserve validation against the `document.status_changed` contract. `changedAt` must be an ISO 8601 timestamp with an explicit timezone.
+Open `examples/applicationMapping.ts` in the generated package. Its synthetic application event uses `document.status`, `document.changedAt`, and optional `document.reference`. Adapt both the source schema and mapping to your application's event shape; preserve validation against the `document.status_changed` contract. `changedAt` must be an ISO 8601 timestamp with an explicit timezone. The exported `mapApplicationDocumentEvent(input)` function validates and returns the normalized event without loading the webhook secret or sending a message.
 
 From the BridgeLayer checkout root, enter the generated package directory, install its dependencies, and run the offline tests:
 
@@ -38,9 +38,9 @@ npm install
 npm test
 ```
 
-The tests use mocked fetch and synthetic values only; they do not contact Discord. Configure `__WEBHOOK_URL_ENV_TEXT__` through your deployment environment or secret manager, and never commit the webhook URL.
+The mapping tests use synthetic values only and need no webhook environment variable or fetch mock. The separate delivery tests inject mocked fetch; the full test suite uses no real credentials and does not contact Discord. Configure `__WEBHOOK_URL_ENV_TEXT__` through your deployment environment or secret manager, and never commit the webhook URL.
 
-Call `handleApplicationDocumentStatusChanged(applicationEvent)` explicitly from your backend when you intend to send a notification. Calling it uses the configured secret to send to Discord; the example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
+Only calling `handleApplicationDocumentStatusChanged(applicationEvent)` from your backend invokes the sender and can send a Discord message. It maps and validates the input, then uses the configured secret to deliver. Importing either example module or calling the mapping function does not send. The example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
 
 ## Duplicate delivery
 
