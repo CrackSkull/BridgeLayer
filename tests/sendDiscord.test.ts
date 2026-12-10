@@ -47,6 +47,37 @@ test("rejects a redirect without following it", async () => {
   if (result.status === "failed") assert.equal(result.errorCategory, "redirect_rejected");
 });
 
+test("returns sanitized outcomes for Discord HTTP rejections without retrying", async () => {
+  const cases = [
+    { httpStatus: 401, errorCategory: "invalid_webhook" },
+    { httpStatus: 404, errorCategory: "invalid_webhook" },
+    { httpStatus: 429, errorCategory: "discord_rejected" },
+    { httpStatus: 500, errorCategory: "discord_rejected" },
+    { httpStatus: 503, errorCategory: "discord_rejected" },
+  ] as const;
+
+  for (const { httpStatus, errorCategory } of cases) {
+    let calls = 0;
+    const responseBody = `synthetic response details for status ${httpStatus}`;
+    const result = await sendDocumentStatusChanged(event, {
+      webhookUrl,
+      correlationId: `synthetic-http-${httpStatus}`,
+      fetchImpl: async () => {
+        calls += 1;
+        return new Response(responseBody, { status: httpStatus });
+      },
+    });
+
+    assert.deepEqual(result, {
+      status: "failed",
+      correlationId: `synthetic-http-${httpStatus}`,
+      errorCategory,
+    });
+    assert.equal(calls, 1);
+    assert.equal(JSON.stringify(result).includes(responseBody), false);
+  }
+});
+
 test("classifies network failure as indeterminate without automatic retry or secret leakage", async () => {
   let calls = 0;
   const result = await sendDocumentStatusChanged(event, {

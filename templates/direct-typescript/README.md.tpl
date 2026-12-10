@@ -42,6 +42,10 @@ The tests use mocked fetch and synthetic values only; they do not contact Discor
 
 Call `handleApplicationDocumentStatusChanged(applicationEvent)` explicitly from your backend when you intend to send a notification. Calling it uses the configured secret to send to Discord; the example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
 
+## Duplicate delivery
+
+Each sender call creates a new Discord message. The sender does not provide idempotency or deduplication, so repeated calls or redelivered application events can produce duplicate messages. Deduplicate events in your application before invoking the sender, using an application-owned stable event or delivery identifier.
+
 ## Preview and tests
 
 The synthetic fixture can be passed to `renderDocumentStatusChanged` locally. `npm test` uses a mocked fetch and does not contact Discord. The example exports a handler but does not run it automatically; when your application calls it, the generated sender posts to Discord using the configured environment variable. This package contains no live-send CLI command.

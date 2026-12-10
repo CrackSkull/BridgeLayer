@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/tests/*.test.js"
   },
-  "dependencies": { "zod": "^3.24.2" },
+  "dependencies": { "zod": "^4.6.7" },
   "devDependencies": {
     "@types/node": "^22.13.4",
     "typescript": "^5.7.3"

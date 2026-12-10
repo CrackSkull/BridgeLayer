@@ -55,7 +55,7 @@ const timestampSchema = z.string().transform((value, context) => {
     return normalizeIsoTimestamp(value);
   } catch (error) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: error instanceof Error ? error.message : "updatedAt is invalid.",
     });
     return z.NEVER;
