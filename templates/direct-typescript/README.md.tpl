@@ -66,7 +66,41 @@ npm test
 
 The mapping tests use synthetic values only and need no webhook environment variable or fetch mock. Mocked delivery tests use a synthetic URL and mocked fetch; no working webhook is required, and the full test suite does not contact Discord. Configure `__WEBHOOK_URL_ENV_TEXT__` through your deployment environment or secret manager, and never commit the webhook URL.
 
-The adapter's `handleApplicationDocumentStatusChanged(applicationEvent)` explicitly invokes the sender and can send a Discord message when called with real runtime credentials. It maps and validates the input, then uses the configured secret to deliver. The package also exports `sendDocumentStatusChangedFromEnvironment(event, options)`; explicitly calling it with real credentials can send too. Importing either example module or calling the mapping function does not send. The example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
+The delivery wrapper is `examples/handleApplicationEvent.ts`; `tests/applicationExample.test.ts` is its generated test file, not an application module. Calling `handleApplicationDocumentStatusChanged(applicationEvent)` explicitly invokes the sender and can send a Discord message when called with real runtime credentials. It maps and validates the input, then uses the configured secret to deliver. The package also exports `sendDocumentStatusChangedFromEnvironment(event, options)`; explicitly calling it with real credentials can send too. Importing either example module or calling the mapping function does not send. The example has no automatic execution or live-send CLI command. The test suite does not verify delivery to a real Discord channel.
+
+The following illustrative backend call site uses only synthetic application-event data. Adapt the fields to your application's event shape. When this function is invoked with a real webhook configured in the runtime environment, it can send a Discord message:
+
+```ts
+import { handleApplicationDocumentStatusChanged } from "./examples/handleApplicationEvent.js";
+
+const applicationEvent: unknown = {
+  document: {
+    status: "completed",
+    changedAt: "2026-12-01T15:30:00.000Z",
+    reference: "SYNTHETIC-DOC-42",
+  },
+};
+
+export async function notifyDiscordForDocumentStatusChanged(): Promise<void> {
+  const outcome = await handleApplicationDocumentStatusChanged(applicationEvent);
+
+  switch (outcome.status) {
+    case "succeeded":
+      console.info("Discord notification sent", outcome.correlationId);
+      break;
+    case "failed":
+      console.error("Discord rejected the notification", outcome.errorCategory, outcome.correlationId);
+      break;
+    case "indeterminate":
+      console.warn("Discord delivery outcome is unknown", outcome.errorCategory, outcome.correlationId);
+      // Do not retry automatically: Discord may already have posted the message.
+      // Check the destination before deciding whether to make a deliberate new call.
+      break;
+  }
+}
+```
+
+The `.js` suffix is intentional. This package uses TypeScript's `NodeNext` module resolution and ESM, so relative imports use the emitted JavaScript extension even in TypeScript source.
 
 ### Test your application mapping independently
 
@@ -110,7 +144,7 @@ test("maps my application event to the normalized BridgeLayer event", () => {
 });
 ```
 
-The generated mapping tests cover valid mapping, UTC normalization, invalid status, malformed timestamps, and missing required fields. For delivery-handler tests, follow `tests/applicationExample.test.ts`: it sets the configured environment variable to a synthetic test URL and injects `fetchImpl`, so the request is intercepted and no Discord message is sent. Do not put a real webhook URL in a test.
+The generated mapping tests cover valid mapping, UTC normalization, invalid status, malformed timestamps, and missing required fields. The generated delivery-handler test is `tests/applicationExample.test.ts`: it sets the configured environment variable to a synthetic test URL and injects `fetchImpl`, so the request is intercepted and no Discord message is sent. This test file is not the handler module; the handler is `examples/handleApplicationEvent.ts`. Do not put a real webhook URL in a test.
 
 If you want a separate test of the delivery wrapper, pass a mocked `fetchImpl` in the handler's options and return a synthetic `Response`; the test still needs only a syntactically valid test URL in the configured environment variable. Never use a real webhook URL in this test.
 

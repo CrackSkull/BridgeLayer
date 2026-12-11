@@ -75,7 +75,15 @@ test("generate emits the documented files, substitutes config, and never overwri
     assert.match(readme, /npm run cli -- preview --config \.\/document-status-discord\/bridgelayer\.config\.json/u);
     assert.match(readme, /npm run cli -- generate --config \.\/document-status-discord\/bridgelayer\.config\.json --out \.\/generated\/document-status-discord-v1/u);
     assert.match(readme, /cd generated\/document-status-discord-v1[\s\S]*npm install[\s\S]*npm test/u);
-    assert.match(readme, /delivery-handler tests[\s\S]*injects `fetchImpl`/u);
+    assert.match(readme, /generated delivery-handler test[\s\S]*injects `fetchImpl`/u);
+    assert.match(readme, /delivery wrapper is `examples\/handleApplicationEvent\.ts`[\s\S]*`tests\/applicationExample\.test\.ts` is its generated test file, not an application module/u);
+    assert.match(readme, /import \{ handleApplicationDocumentStatusChanged \} from "\.\/examples\/handleApplicationEvent\.js";/u);
+    assert.match(readme, /The `\.js` suffix is intentional[\s\S]*`NodeNext`/u);
+    assert.match(readme, /The generated delivery-handler test is `tests\/applicationExample\.test\.ts`[\s\S]*not the handler module/u);
+    assert.match(readme, /const applicationEvent: unknown = \{[\s\S]*status: "completed"[\s\S]*changedAt: "2026-12-01T15:30:00\.000Z"[\s\S]*reference: "SYNTHETIC-DOC-42"/u);
+    assert.match(readme, /const outcome = await handleApplicationDocumentStatusChanged\(applicationEvent\)/u);
+    assert.match(readme, /case "succeeded"[\s\S]*case "failed"[\s\S]*case "indeterminate"/u);
+    assert.match(readme, /Do not retry automatically: Discord may already have posted the message/u);
     assert.match(readme, /mapping tests use synthetic values only and need no webhook environment variable or fetch mock/u);
     assert.match(readme, /`handleApplicationDocumentStatusChanged\(applicationEvent\)`[\s\S]*can send a Discord message/u);
     assert.match(readme, /`sendDocumentStatusChangedFromEnvironment\(event, options\)`[\s\S]*can send too/u);
