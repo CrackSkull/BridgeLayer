@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Discord messages.send sanitized result",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["status", "correlationId"],
+      "properties": {
+        "status": { "const": "succeeded" },
+        "correlationId": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["status", "correlationId", "errorCategory"],
+      "properties": {
+        "status": { "const": "failed" },
+        "correlationId": { "type": "string", "minLength": 1 },
+        "errorCategory": { "enum": ["invalid_webhook", "discord_rejected", "redirect_rejected"] }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["status", "correlationId", "errorCategory"],
+      "properties": {
+        "status": { "const": "indeterminate" },
+        "correlationId": { "type": "string", "minLength": 1 },
+        "errorCategory": { "const": "timeout_or_network_error" }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

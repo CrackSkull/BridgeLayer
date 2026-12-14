@@ -1,0 +1,7 @@
+{
+  "targetId": "typescript-node-direct",
+  "language": "typescript",
+  "runtime": "node",
+  "mode": "direct",
+  "supportedOperationIds": ["messages.send"]
+}

@@ -1,0 +1,41 @@
+{
+  "specVersion": 1,
+  "connectorId": "discord-incoming-webhook",
+  "version": "0.1.0",
+  "display": {
+    "name": "Discord incoming webhook",
+    "description": "Send a message to the single channel configured by a Discord incoming webhook."
+  },
+  "connection": {
+    "authentication": {
+      "type": "incomingWebhook",
+      "credential": {
+        "name": "webhookUrl",
+        "secret": true,
+        "source": "environment",
+        "environmentVariable": "DISCORD_WEBHOOK_URL"
+      }
+    },
+    "configuration": {
+      "destination": "single-channel-from-webhook"
+    }
+  },
+  "generationTargets": [
+    {
+      "id": "typescript-node-direct",
+      "language": "typescript",
+      "runtime": "node",
+      "mode": "direct",
+      "templateBundlePath": "templates/direct-typescript"
+    }
+  ],
+  "operations": [
+    {
+      "id": "messages.send",
+      "displayName": "Send a channel message",
+      "inputSchemaPath": "schemas/messages.send.input.schema.json",
+      "resultSchemaPath": "schemas/messages.send.result.schema.json",
+      "supportedTargets": ["typescript-node-direct"]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BridgeLayer connector specification",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "connectorId",
+    "version",
+    "display",
+    "connection",
+    "generationTargets",
+    "operations"
+  ],
+  "properties": {
+    "specVersion": { "const": 1 },
+    "connectorId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "display": {
+      "type": "object",
+      "required": ["name", "description"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "connection": {
+      "type": "object",
+      "required": ["authentication", "configuration"],
+      "properties": {
+        "authentication": {
+          "type": "object",
+          "required": ["type", "credential"],
+          "properties": {
+            "type": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+            "credential": {
+              "type": "object",
+              "required": ["name", "secret", "source", "environmentVariable"],
+              "properties": {
+                "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+                "secret": { "const": true },
+                "source": { "const": "environment" },
+                "environmentVariable": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "configuration": {
+          "type": "object",
+          "required": ["destination"],
+          "properties": {
+            "destination": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "generationTargets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "language", "runtime", "mode", "templateBundlePath"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "language": { "type": "string", "minLength": 1 },
+          "runtime": { "type": "string", "minLength": 1 },
+          "mode": { "type": "string", "minLength": 1 },
+          "templateBundlePath": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "displayName", "inputSchemaPath", "resultSchemaPath", "supportedTargets"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$" },
+          "displayName": { "type": "string", "minLength": 1 },
+          "inputSchemaPath": { "type": "string", "minLength": 1 },
+          "resultSchemaPath": { "type": "string", "minLength": 1 },
+          "supportedTargets": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
